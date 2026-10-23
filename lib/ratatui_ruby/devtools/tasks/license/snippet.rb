@@ -34,10 +34,6 @@ class Snippet < Data.define(:first, :last, :prefix, :code) # :nodoc:
     file_lines[first..last]
   end
 
-  def bare?
-    true
-  end
-
   def revise(revision)
     revision.wrap(self)
   end

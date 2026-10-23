@@ -23,30 +23,20 @@ class RdocSnippetSyntax # :nodoc:
     ["*.rb"]
   end
 
-  # Existing wrappers with their copyright notices under the snippet tag,
-  # without the blank lines that once followed their code inside them, and
-  # only around text RDoc shows as code.
-  def cleaned(lines)
-    in_tags = false
-    tagged = lines.map do |line|
-      in_tags = true if line.match?(/^\s*# SPDX-SnippetBegin\s*$/)
-      cleaned_line = in_tags ? Snippet.tag(line) : line
-      in_tags = false if line.match?(/^\s*#\+\+\s*$/)
-      cleaned_line
-    end
-    without_wrappers_around_prose(blanks_after_wrappers(tagged))
-  end
-
   def license
     LICENSE
   end
 
-  # A wrapper marks its own snippet, whatever RDoc makes of the code inside
-  # it. RDoc finds the examples that have no wrapper yet.
+  # RDoc finds the examples. A wrapper that starts at one marks its snippet,
+  # whatever RDoc makes of the rest of the code inside it. Wrappers once went
+  # around every indented comment, list items' text included, so one that
+  # starts at prose comes off.
   def snippets_in(lines)
-    wrapped = wrapped_in(lines)
-    bare = examples(lines).reject { |example| wrapped.any? { |snippet| snippet.covers?(example) } }
-    (wrapped + bare).sort_by(&:first)
+    examples = examples(lines)
+    code, prose = wrapped_in(lines).partition { |wrapped| examples.any? { |example| example.first == wrapped.first } }
+    unwrappings = prose.map { |wrapped| wrapped.unwrapping(examples.select { |example| wrapped.covers?(example) }) }
+    bare = examples.reject { |example| (code + prose).any? { |wrapped| wrapped.covers?(example) } }
+    (code + unwrappings + bare).sort_by(&:first)
   end
 
   def opening(snippet, copyrights)
@@ -77,7 +67,9 @@ class RdocSnippetSyntax # :nodoc:
     RdocComment.all_in(lines).flat_map(&:examples)
   end
 
-  # The code between each SnippetBegin's #++ and its SnippetEnd's #--.
+  # The wrapper from each SnippetBegin to its SnippetEnd. Its code runs from
+  # the #++ to the last line before the SnippetEnd that isn't a blank comment,
+  # since RDoc ends an example there.
   private def wrapped_in(lines)
     lines.each_index.filter_map do |index|
       next unless lines[index].match?(/^\s*# SPDX-SnippetBegin\s*$/)
@@ -85,35 +77,14 @@ class RdocSnippetSyntax # :nodoc:
       prefix = lines[index][/\A\s*/]
       opened = (index + 1).upto(lines.length - 1).find { |line| lines[line].match?(/^#{Regexp.escape(prefix)}#\+\+\s*$/) }
       ended = opened && (opened + 1).upto(lines.length - 1).find { |line| lines[line].match?(/^\s*# SPDX-SnippetEnd\s*$/) }
-      next unless ended && ended - 2 > opened
+      next unless ended
 
-      snippet = Snippet.around(opened + 1, ended - 2, prefix:)
-      WrappedSnippet.new(snippet:, opening: SnippetOpening.in(lines, index - 1, opened))
+      code_end = ended - 2
+      code_end -= 1 while code_end > opened && lines[code_end].match?(/^\s*#\s*$/)
+      next unless code_end > opened
+
+      snippet = Snippet.around(opened + 1, code_end, prefix:)
+      WrappedSnippet.new(snippet:, opening: SnippetOpening.in(lines, index - 1, opened), closing: (ended - 1)..(ended + 1))
     end
-  end
-
-  # Wrappers once went around every indented comment, list items' text
-  # included. A wrapper whose lines RDoc shows as prose comes off.
-  private def without_wrappers_around_prose(lines)
-    code = examples(lines).map(&:first)
-    prose = wrapped_in(lines).reject { |wrapped| code.include?(wrapped.first) }
-    prose.reverse_each.with_object(lines.dup) do |wrapped, unwrapped|
-      ended = wrapped.snippet.last + 1
-      unwrapped.slice!(ended..(ended + 2))
-      unwrapped.slice!(wrapped.opening.span)
-    end
-  end
-
-  # Blank comment lines after an example aren't part of it, as RDoc reads it.
-  private def blanks_after_wrappers(lines)
-    lines = lines.dup
-    lines.each_index do |index|
-      next unless lines[index].match?(/^\s*#--\s*$/) && lines[index + 1]&.match?(/^\s*# SPDX-SnippetEnd\s*$/)
-
-      first_blank = index
-      first_blank -= 1 while first_blank.positive? && lines[first_blank - 1].match?(/^\s*#\s*$/)
-      lines.insert(first_blank + 3, *lines.slice!(first_blank...index)) if first_blank < index
-    end
-    lines
   end
 end

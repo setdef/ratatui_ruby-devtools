@@ -29,25 +29,8 @@ class MarkdownSnippetSyntax # :nodoc:
     LICENSE
   end
 
-  # Without the wrappers that don't license their code MIT-0, so the code they
-  # held can be wrapped again, and with the copyright notices of the rest
-  # under the snippet tag.
-  def cleaned(lines)
-    _, removals = scan(lines, first_pass: true)
-    lines = lines.dup
-    removals.sort_by { |first, _| -first }.each do |first, last|
-      lines.delete_at(last)
-      (opening_end(lines, first) - first + 1).times { lines.delete_at(first) }
-    end
-    lines.each_index.select { |index| lines[index].include?("SPDX-SnippetBegin") }.each do |first|
-      first.upto(opening_end(lines, first)) { |index| lines[index] = Snippet.tag(lines[index]) }
-    end
-    lines
-  end
-
   def snippets_in(lines)
-    regions, = scan(lines, first_pass: false)
-    regions
+    snippets_between(lines, MarkdownDocument.new(lines), 0, lines.length)
   end
 
   def opening(_snippet, copyrights)
@@ -80,47 +63,45 @@ class MarkdownSnippetSyntax # :nodoc:
     lines[first].include?("-->") && lines[first + 1]&.include?("<!--")
   end
 
-  # A wrapper from its SnippetBegin to its SnippetEnd, with the code between
-  # its opening tags and its end.
-  private def wrapped_region(lines, first, finish)
-    opening = SnippetOpening.in(lines, first, opening_end(lines, first))
-    return if opening.last + 1 > finish - 1
-
-    WrappedSnippet.new(snippet: Snippet.around(first, finish, code: [opening.last + 1, finish - 1]), opening:)
-  end
-
-  # The first pass leaves MIT-0 wrappers alone and marks the rest for
-  # removal. The second, after removal, reports the wrappers left with their
-  # openings.
-  private def scan(lines, first_pass:)
-    document = MarkdownDocument.new(lines)
-    regions = []
-    removals = []
-    index = 0
-    while index < lines.length
+  # The snippets from +start+ up to +stop+. A wrapper with no end leaves the
+  # rest of the document alone.
+  private def snippets_between(lines, document, start, stop)
+    snippets = []
+    index = start
+    while index < stop
       if lines[index].include?("SPDX-SnippetBegin")
         finish = index.upto(lines.length - 1).find { |later| lines[later].include?("SPDX-SnippetEnd") }
-        if !first_pass
-          wrapped = wrapped_region(lines, index, finish) if finish
-          regions << wrapped if wrapped
-          index = (finish || lines.length) + 1
-          next
-        elsif finish
-          removals << [index, finish] unless licensed?(lines, index)
-          index = finish + 1
-          next
-        end
+        return snippets unless finish
+
+        snippets.concat(wrapped_at(lines, document, index, finish))
+        index = finish + 1
+        next
       end
 
       region = sync_region(lines, document, index) || fence_region(document, index)
       if region
-        regions << region
+        snippets << region
         index = region.last + 1
       else
         index += 1
       end
     end
-    [regions, removals]
+    snippets
+  end
+
+  # The wrapper from the SnippetBegin at +first+ to the SnippetEnd at
+  # +finish+. One that doesn't license its code MIT-0 comes off, so the code
+  # it held can be wrapped again.
+  private def wrapped_at(lines, document, first, finish)
+    opening = SnippetOpening.in(lines, first, opening_end(lines, first))
+    wrapped = WrappedSnippet.new(snippet: Snippet.around(opening.last + 1, finish - 1), opening:, closing: finish..finish)
+    if !licensed?(lines, first)
+      [wrapped.unwrapping(snippets_between(lines, document, opening.last + 1, finish))]
+    elsif opening.last < finish - 1
+      [wrapped]
+    else
+      []
+    end
   end
 
   private def sync_region(lines, document, start)
