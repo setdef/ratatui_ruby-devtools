@@ -8,11 +8,20 @@
 require "date"
 require_relative "renewal"
 
-class Copyright < Data.define(:year, :holder) # :nodoc:
-  YEARS = /\d{4}/
+# A notice's year is its latest. A range keeps the year it starts from, which
+# is +since+.
+class Copyright < Data.define(:year, :holder, :since) # :nodoc:
+  # Non-capturing, because the syntaxes read the holder from the group after
+  # it.
+  YEARS = /\d{4}(?:\s*-\s*\d{4})?/
+
+  def initialize(year:, holder:, since: nil)
+    super
+  end
 
   def self.parse(years, holder)
-    new(year: years.to_i, holder: holder.strip)
+    since, year = years.scan(/\d{4}/).map(&:to_i).minmax
+    new(year:, holder: holder.strip, since: (since if since < year))
   end
 
   def self.of(contribution)
@@ -48,6 +57,10 @@ class Copyright < Data.define(:year, :holder) # :nodoc:
   end
 
   def to_s
-    "#{year} #{holder}"
+    if since
+      "#{since}-#{year} #{holder}"
+    else
+      "#{year} #{holder}"
+    end
   end
 end

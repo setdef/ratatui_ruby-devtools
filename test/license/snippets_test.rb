@@ -239,6 +239,17 @@ class SnippetsTest < DevtoolsTest
     end
   end
 
+  def test_renews_a_snippets_range_of_years_from_its_end
+    code = "#{FENCE}ruby\nputs 1\n#{FENCE}\n"
+    FixtureRepository.open do |repository|
+      repository.write("doc/a.md", "# A\n\n#{wrapper("2016-2022 #{KERRICK}", code)}")
+      repository.commit(date: "2024-06-01")
+      annotate_markdown
+
+      assert_equal "# A\n\n#{wrapper("2016-2024 #{KERRICK}", code)}", repository.read("doc/a.md")
+    end
+  end
+
   # A wrapper around nothing has no code to blame, which would credit whoever
   # ran the task.
   def test_leaves_a_markdown_wrapper_around_nothing_alone

@@ -55,6 +55,13 @@ class RubyHeadersTest < DevtoolsTest
     assert_equal ["  Updated Kerrick's copyright year: 2020 -> 2024", "Updated: lib/e.rb"], messages
   end
 
+  def test_renews_a_range_of_years_from_its_end
+    messages = in_gem("lib/r.rb" => "#{header("2016-2022 #{KERRICK}", license: 'LGPL-3.0-or-later')}class R; end\n") { annotate }
+
+    assert_equal ["  Updated Kerrick's copyright year: 2022 -> 2024", "Updated: lib/r.rb"], messages
+    assert_equal "#{header("2016-2024 #{KERRICK}", license: 'LGPL-3.0-or-later')}class R; end\n", @files["lib/r.rb"]
+  end
+
   def test_never_moves_a_year_backwards
     text = "#{header("2025 #{KERRICK}", license: 'LGPL-3.0-or-later')}class C; end\n"
     messages = in_gem("lib/c.rb" => text) { annotate }
