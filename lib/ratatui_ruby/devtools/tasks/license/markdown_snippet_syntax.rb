@@ -46,9 +46,7 @@ class MarkdownSnippetSyntax # :nodoc:
   end
 
   def closing(_snippet)
-    # REUSE-IgnoreStart
     ["<!-- #{Snippet::END_TAG} -->\n"]
-    # REUSE-IgnoreEnd
   end
 
   # The last line of the opening wrapper at +first+. A SnippetBegin comment

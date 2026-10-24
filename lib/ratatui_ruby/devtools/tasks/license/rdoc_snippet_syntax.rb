@@ -54,13 +54,11 @@ class RdocSnippetSyntax # :nodoc:
 
   def closing(snippet)
     prefix = snippet.prefix
-    # REUSE-IgnoreStart
     [
       "#{prefix}#--\n",
       "#{prefix}# #{Snippet::END_TAG}\n",
       "#{prefix}#++\n",
     ]
-    # REUSE-IgnoreEnd
   end
 
   private def examples(lines)
