@@ -13,7 +13,7 @@ require_relative "spdx_header"
 # line counting from 0, with the notices they hold.
 class SnippetOpening < Data.define(:first, :last, :header) # :nodoc:
   # REUSE-IgnoreStart
-  COPYRIGHT = /SPDX-(?:Snippet|File)CopyrightText:\s*(\d{4})\s+(.+)$/
+  COPYRIGHT = /SPDX-(?:Snippet|File)CopyrightText:\s*(\d{4})\s+(.+?)\s*(?:-->)?\s*$/
   LICENSE = /SPDX-License-Identifier:\s*(\S+)/
   # REUSE-IgnoreEnd
 

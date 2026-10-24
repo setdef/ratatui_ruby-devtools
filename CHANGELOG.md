@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Stray comments after renewing Markdown snippets**: Renewing a Markdown snippet whose tags share one comment with `SPDX-SnippetBegin` left a stray `<!--` above the new wrapper. A snippet with a comment for each tag was rewrapped, leaving its old copyright comment behind. Both now renew in place.
+
 ### Removed
 
 ## [0.4.0] - 2026-10-23

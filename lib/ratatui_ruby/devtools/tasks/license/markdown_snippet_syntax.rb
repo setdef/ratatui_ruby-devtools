@@ -49,12 +49,14 @@ class MarkdownSnippetSyntax # :nodoc:
     ["<!-- #{Snippet::END_TAG} -->\n"]
   end
 
-  # The last line of the opening wrapper at +first+. A SnippetBegin comment
-  # that closes on its own line is followed by the comment holding the SPDX
-  # tags, which goes with it.
+  # The last line of the opening at +first+: the comment holding its
+  # SnippetBegin, then each comment after it holding tags, whether one holds
+  # them all or each tag has its own.
   private def opening_end(document, first)
     comment = document.comment_at(first)
-    comment = document.comment_at(first + 1) if comment.one_line? && document.comment_opens?(first + 1)
+    while (tags = document.comment_after(comment))&.tags?
+      comment = tags
+    end
     comment.last
   end
 
@@ -68,8 +70,9 @@ class MarkdownSnippetSyntax # :nodoc:
         finish = index.upto(lines.length - 1).find { |later| lines[later].include?(Snippet::END_TAG) }
         return snippets unless finish
 
-        snippets.concat(wrapped_at(lines, document, index, finish))
-        index = finish + 1
+        closing = document.comment_around(finish).span
+        snippets.concat(wrapped_at(lines, document, document.comment_around(index).first, closing))
+        index = closing.last + 1
         next
       end
 
@@ -84,15 +87,15 @@ class MarkdownSnippetSyntax # :nodoc:
     snippets
   end
 
-  # The wrapper from the SnippetBegin at +first+ to the SnippetEnd at
-  # +finish+. One that doesn't license its code MIT-0 comes off, so the code
-  # it held can be wrapped again.
-  private def wrapped_at(lines, document, first, finish)
+  # The wrapper opening at +first+ and closing on the lines of +closing+.
+  # One that doesn't license its code MIT-0 comes off, so the code it held
+  # can be wrapped again.
+  private def wrapped_at(lines, document, first, closing)
     opening = SnippetOpening.in(lines, first, opening_end(document, first))
-    wrapped = WrappedSnippet.new(snippet: Snippet.around(opening.last + 1, finish - 1), opening:, closing: finish..finish)
-    if !licensed?(lines, first)
-      [wrapped.unwrapping(snippets_between(lines, document, opening.last + 1, finish))]
-    elsif opening.last < finish - 1
+    wrapped = WrappedSnippet.new(snippet: Snippet.around(opening.last + 1, closing.first - 1), opening:, closing:)
+    if !licensed?(lines[opening.span])
+      [wrapped.unwrapping(snippets_between(lines, document, opening.last + 1, closing.first))]
+    elsif opening.last < closing.first - 1
       [wrapped]
     else
       []
@@ -125,11 +128,10 @@ class MarkdownSnippetSyntax # :nodoc:
 
   # A wrapper that already credits someone under MIT-0 stays, whoever it
   # credits.
-  private def licensed?(lines, begin_line)
-    tags = lines[(begin_line + 1)..].take_while { |line| !line.include?("-->") }
+  private def licensed?(opening_lines)
     # REUSE-IgnoreStart
-    tags.any? { |line| line.include?(Snippet::COPYRIGHT_TAG) || line.include?(Snippet::FILE_COPYRIGHT_TAG) } &&
-      tags.any? { |line| line.include?(LICENSE) && line.include?("SPDX-License-Identifier") }
+    opening_lines.any? { |line| line.include?(Snippet::COPYRIGHT_TAG) || line.include?(Snippet::FILE_COPYRIGHT_TAG) } &&
+      opening_lines.any? { |line| line.include?(LICENSE) && line.include?("SPDX-License-Identifier") }
     # REUSE-IgnoreEnd
   end
 end

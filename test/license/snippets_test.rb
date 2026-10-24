@@ -117,6 +117,33 @@ class SnippetsTest < DevtoolsTest
     end
   end
 
+  def test_renews_a_wrapper_whose_tags_share_its_begin_comment
+    code = "#{FENCE}ruby\nputs 1\n#{FENCE}\n"
+    old = "<!--\nSPDX-SnippetBegin\nSPDX-SnippetCopyrightText: 2020 #{KERRICK}\nSPDX-License-Identifier: MIT-0\n-->\n" \
+      "#{code}<!--\nSPDX-SnippetEnd\n-->\n"
+    FixtureRepository.open do |repository|
+      repository.write("doc/a.md", "# A\n\n#{old}")
+      repository.commit(date: "2024-06-01")
+      annotate_markdown
+
+      assert_equal "# A\n\n<!-- SPDX-SnippetBegin -->\n<!--\n  SPDX-SnippetCopyrightText: 2024 #{KERRICK}\n" \
+        "  SPDX-License-Identifier: MIT-0\n-->\n#{code}<!--\nSPDX-SnippetEnd\n-->\n", repository.read("doc/a.md")
+    end
+  end
+
+  def test_renews_a_wrapper_with_a_comment_for_each_tag
+    code = "#{FENCE}ruby\nputs 1\n#{FENCE}\n"
+    old = "<!-- SPDX-SnippetBegin -->\n<!-- SPDX-License-Identifier: MIT-0 -->\n" \
+      "<!-- SPDX-SnippetCopyrightText: 2020 #{KERRICK} -->\n#{code}<!-- SPDX-SnippetEnd -->\n"
+    FixtureRepository.open do |repository|
+      repository.write("doc/a.md", "# A\n\n#{old}")
+      repository.commit(date: "2024-06-01")
+      annotate_markdown
+
+      assert_equal "# A\n\n#{wrapper("2024 #{KERRICK}", code)}", repository.read("doc/a.md")
+    end
+  end
+
   def test_wraps_a_multi_line_rdoc_example
     FixtureRepository.open do |repository|
       repository.write("lib/thing.rb", "# Makes things.\n#\n#   Thing.new\n#   Thing.call\nclass Thing; end\n")

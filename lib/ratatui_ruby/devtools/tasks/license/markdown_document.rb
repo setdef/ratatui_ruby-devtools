@@ -19,7 +19,25 @@ class MarkdownDocument < Data.define(:lines) # :nodoc:
   end
 
   def comment_at(index)
-    MarkdownComment.new(first: index, last: comment_close(index))
+    last = comment_close(index)
+    MarkdownComment.new(first: index, last:, text: lines[index..last].join)
+  end
+
+  # The comment that line +index+ sits in, which can open on a line above it.
+  # A line in no comment stands alone, so prose after it stays out.
+  def comment_around(index)
+    first = index.downto(0).find { |earlier| comment_opens?(earlier) }
+    comment = first && comment_at(first)
+    if comment&.holds_line?(index)
+      comment
+    else
+      MarkdownComment.new(first: index, last: index, text: lines[index])
+    end
+  end
+
+  # The comment that opens on the line after +comment+ closes, if one does.
+  def comment_after(comment)
+    comment_at(comment.last + 1) if comment_opens?(comment.last + 1)
   end
 
   # The line that closes the fence opening at +index+, when one does.
