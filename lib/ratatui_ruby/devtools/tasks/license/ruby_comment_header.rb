@@ -14,7 +14,7 @@ require_relative "spdx_header"
 # #++ that keep a Ruby header out of the docs.
 module RubyCommentHeader # :nodoc:
   # REUSE-IgnoreStart
-  COPYRIGHT = /^#\s*SPDX-FileCopyrightText:\s*(\d{4})\s+(.+)$/
+  COPYRIGHT = /^#\s*SPDX-FileCopyrightText:\s*(#{Copyright::YEARS})\s+(.+)$/
   LICENSE = /^#\s*SPDX-License-Identifier:\s*(.+)$/
   # REUSE-IgnoreEnd
 
@@ -27,7 +27,7 @@ module RubyCommentHeader # :nodoc:
     lines.each_with_index do |line, index|
       case line
       when COPYRIGHT
-        copyrights << Copyright.new(year: $1.to_i, holder: $2.strip)
+        copyrights << Copyright.parse($1, $2)
         last_tag = index
       when LICENSE
         license = $1.strip

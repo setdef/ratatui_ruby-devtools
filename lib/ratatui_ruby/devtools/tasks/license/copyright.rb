@@ -9,6 +9,12 @@ require "date"
 require_relative "renewal"
 
 class Copyright < Data.define(:year, :holder) # :nodoc:
+  YEARS = /\d{4}/
+
+  def self.parse(years, holder)
+    new(year: years.to_i, holder: holder.strip)
+  end
+
   def self.of(contribution)
     new(year: contribution.year, holder: contribution.author.to_s)
   end

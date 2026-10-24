@@ -13,13 +13,13 @@ require_relative "spdx_header"
 # line counting from 0, with the notices they hold.
 class SnippetOpening < Data.define(:first, :last, :header) # :nodoc:
   # REUSE-IgnoreStart
-  COPYRIGHT = /SPDX-(?:Snippet|File)CopyrightText:\s*(\d{4})\s+(.+?)\s*(?:-->)?\s*$/
+  COPYRIGHT = /SPDX-(?:Snippet|File)CopyrightText:\s*(#{Copyright::YEARS})\s+(.+?)\s*(?:-->)?\s*$/
   LICENSE = /SPDX-License-Identifier:\s*(\S+)/
   # REUSE-IgnoreEnd
 
   def self.in(lines, first, last)
     tags = lines[first..last]
-    copyrights = tags.grep(COPYRIGHT) { Copyright.new(year: $1.to_i, holder: $2.strip) }
+    copyrights = tags.grep(COPYRIGHT) { Copyright.parse($1, $2) }
     license = tags.grep(LICENSE) { $1 }.last
     new(first:, last:, header: SpdxHeader.new(copyrights:, license:))
   end

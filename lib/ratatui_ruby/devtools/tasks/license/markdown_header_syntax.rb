@@ -15,7 +15,7 @@ require_relative "spdx_header"
 class MarkdownHeaderSyntax # :nodoc:
   LICENSE = "CC-BY-SA-4.0"
   # REUSE-IgnoreStart
-  COPYRIGHT = /SPDX-FileCopyrightText:\s*(\d{4})\s+(.+)$/
+  COPYRIGHT = /SPDX-FileCopyrightText:\s*(#{Copyright::YEARS})\s+(.+)$/
   LICENSE_LINE = /SPDX-License-Identifier:\s*(.+)$/
   # REUSE-IgnoreEnd
 
@@ -46,7 +46,7 @@ class MarkdownHeaderSyntax # :nodoc:
     return MissingHeader.new unless closing
 
     comment = lines[..closing]
-    copyrights = comment.grep(COPYRIGHT) { Copyright.new(year: $1.to_i, holder: $2.strip) }
+    copyrights = comment.grep(COPYRIGHT) { Copyright.parse($1, $2) }
     license = comment.grep(LICENSE_LINE) { $1.strip }.last
     return MissingHeader.new unless copyrights.any? || license
 

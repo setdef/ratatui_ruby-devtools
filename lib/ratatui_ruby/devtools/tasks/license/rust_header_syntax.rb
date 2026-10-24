@@ -15,7 +15,7 @@ class RustHeaderSyntax # :nodoc:
   include DirectoryLicensing
 
   # REUSE-IgnoreStart
-  COPYRIGHT = %r{^//\s*SPDX-FileCopyrightText:\s*(\d{4})\s+(.+)$}
+  COPYRIGHT = %r{^//\s*SPDX-FileCopyrightText:\s*(#{Copyright::YEARS})\s+(.+)$}
   LICENSE = %r{^//\s*SPDX-License-Identifier:\s*(.+)$}
   # REUSE-IgnoreEnd
 
@@ -34,7 +34,7 @@ class RustHeaderSyntax # :nodoc:
     lines.each_with_index do |line, index|
       case line
       when COPYRIGHT
-        copyrights << Copyright.new(year: $1.to_i, holder: $2.strip)
+        copyrights << Copyright.parse($1, $2)
         last_tag = index
       when LICENSE
         license = $1.strip
