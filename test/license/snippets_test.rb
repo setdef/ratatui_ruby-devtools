@@ -144,6 +144,63 @@ class SnippetsTest < DevtoolsTest
     end
   end
 
+  # A snippet whose tags lack a license or a credit still says what it can,
+  # and git can know less than the notice does, so its tags are completed in
+  # place.
+  def test_completes_an_incomplete_snippet_and_keeps_its_notices
+    jane = "2020 Jane <jane@example.com>"
+    markdown = "#{FENCE}ruby\nputs 1\n#{FENCE}\n"
+    rdoc = "#   Thing.new\n"
+    [
+      [
+        "a Markdown snippet without a license",
+        "doc/a.md",
+        :annotate_markdown,
+        "# A\n\n<!-- SPDX-SnippetBegin -->\n<!--\n  SPDX-SnippetCopyrightText: #{jane}\n-->\n#{markdown}<!-- SPDX-SnippetEnd -->\n",
+        "# A\n\n<!-- SPDX-SnippetBegin -->\n<!--\n  SPDX-SnippetCopyrightText: #{jane}\n" \
+          "  SPDX-SnippetCopyrightText: 2024 #{KERRICK}\n  SPDX-License-Identifier: MIT-0\n-->\n#{markdown}<!-- SPDX-SnippetEnd -->\n",
+      ],
+      [
+        "a Markdown snippet without a credit",
+        "doc/a.md",
+        :annotate_markdown,
+        "# A\n\n<!-- SPDX-SnippetBegin -->\n<!--\n  SPDX-License-Identifier: MIT-0\n-->\n#{markdown}<!-- SPDX-SnippetEnd -->\n",
+        "# A\n\n#{wrapper("2024 #{KERRICK}", markdown)}",
+      ],
+      [
+        "an RDoc example without a license",
+        "lib/thing.rb",
+        :annotate_rdoc,
+        "# Makes.\n#\n#--\n# SPDX-SnippetBegin\n# SPDX-SnippetCopyrightText: #{jane}\n#++\n#{rdoc}" \
+          "#--\n# SPDX-SnippetEnd\n#++\nclass Thing; end\n",
+        "# Makes.\n#\n#--\n# SPDX-SnippetBegin\n# SPDX-SnippetCopyrightText: #{jane}\n# SPDX-SnippetCopyrightText: 2024 #{KERRICK}\n" \
+          "# SPDX-License-Identifier: MIT-0\n#++\n#{rdoc}#--\n# SPDX-SnippetEnd\n#++\nclass Thing; end\n",
+      ],
+    ].each do |snippet, path, task, text, expected|
+      FixtureRepository.open do |repository|
+        repository.write(path, text)
+        repository.commit(date: "2024-06-01")
+        method(task).call
+
+        assert_equal expected, repository.read(path), snippet
+      end
+    end
+  end
+
+  # A wrapper around nothing has no code to blame, which would credit whoever
+  # ran the task.
+  def test_leaves_a_markdown_wrapper_around_nothing_alone
+    empty = "# A\n\n<!-- SPDX-SnippetBegin -->\n<!--\n  SPDX-SnippetCopyrightText: 2020 Jane <jane@example.com>\n-->\n" \
+      "<!-- SPDX-SnippetEnd -->\n"
+    FixtureRepository.open(runner: BOB) do |repository|
+      repository.write("doc/a.md", empty)
+      repository.commit(date: "2024-06-01")
+
+      assert_empty annotate_markdown
+      assert_equal empty, repository.read("doc/a.md")
+    end
+  end
+
   def test_wraps_a_multi_line_rdoc_example
     FixtureRepository.open do |repository|
       repository.write("lib/thing.rb", "# Makes things.\n#\n#   Thing.new\n#   Thing.call\nclass Thing; end\n")

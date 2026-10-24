@@ -29,8 +29,31 @@ class MarkdownSnippetSyntax # :nodoc:
     LICENSE
   end
 
+  # A wrapper with no end leaves the rest of the document alone.
   def snippets_in(lines)
-    snippets_between(lines, MarkdownDocument.new(lines), 0, lines.length)
+    document = MarkdownDocument.new(lines)
+    snippets = []
+    index = 0
+    while index < lines.length
+      if lines[index].include?(Snippet::BEGIN_TAG)
+        finish = index.upto(lines.length - 1).find { |later| lines[later].include?(Snippet::END_TAG) }
+        return snippets unless finish
+
+        closing = document.comment_around(finish).span
+        snippets.concat(wrapped_at(lines, document, document.comment_around(index).first, closing))
+        index = closing.last + 1
+        next
+      end
+
+      region = sync_region(lines, document, index) || fence_region(document, index)
+      if region
+        snippets << region
+        index = region.last + 1
+      else
+        index += 1
+      end
+    end
+    snippets
   end
 
   def opening(_snippet, copyrights)
@@ -60,46 +83,12 @@ class MarkdownSnippetSyntax # :nodoc:
     comment.last
   end
 
-  # The snippets from +start+ up to +stop+. A wrapper with no end leaves the
-  # rest of the document alone.
-  private def snippets_between(lines, document, start, stop)
-    snippets = []
-    index = start
-    while index < stop
-      if lines[index].include?(Snippet::BEGIN_TAG)
-        finish = index.upto(lines.length - 1).find { |later| lines[later].include?(Snippet::END_TAG) }
-        return snippets unless finish
-
-        closing = document.comment_around(finish).span
-        snippets.concat(wrapped_at(lines, document, document.comment_around(index).first, closing))
-        index = closing.last + 1
-        next
-      end
-
-      region = sync_region(lines, document, index) || fence_region(document, index)
-      if region
-        snippets << region
-        index = region.last + 1
-      else
-        index += 1
-      end
-    end
-    snippets
-  end
-
-  # The wrapper opening at +first+ and closing on the lines of +closing+.
-  # One that doesn't license its code MIT-0 comes off, so the code it held
-  # can be wrapped again.
+  # The wrapper opening at +first+ and closing on the lines of +closing+. One
+  # around nothing has no code to credit, so it stays as it is.
   private def wrapped_at(lines, document, first, closing)
     opening = SnippetOpening.in(lines, first, opening_end(document, first))
-    wrapped = WrappedSnippet.new(snippet: Snippet.around(opening.last + 1, closing.first - 1), opening:, closing:)
-    if !licensed?(lines[opening.span])
-      [wrapped.unwrapping(snippets_between(lines, document, opening.last + 1, closing.first))]
-    elsif opening.last < closing.first - 1
-      [wrapped]
-    else
-      []
-    end
+    snippet = Snippet.around(opening.last + 1, closing.first - 1)
+    snippet.empty? ? [] : [WrappedSnippet.new(snippet:, opening:, closing:)]
   end
 
   private def sync_region(lines, document, start)
@@ -124,14 +113,5 @@ class MarkdownSnippetSyntax # :nodoc:
   private def fence_region(document, start)
     finish = document.fence_end(start)
     Snippet.around(start, finish) if finish
-  end
-
-  # A wrapper that already credits someone under MIT-0 stays, whoever it
-  # credits.
-  private def licensed?(opening_lines)
-    # REUSE-IgnoreStart
-    opening_lines.any? { |line| line.include?(Snippet::COPYRIGHT_TAG) || line.include?(Snippet::FILE_COPYRIGHT_TAG) } &&
-      opening_lines.any? { |line| line.include?(LICENSE) && line.include?("SPDX-License-Identifier") }
-    # REUSE-IgnoreEnd
   end
 end

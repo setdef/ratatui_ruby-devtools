@@ -33,6 +33,10 @@ class Snippet < Data.define(:first, :last, :prefix, :code) # :nodoc:
     code.map { |line| line + 1 }
   end
 
+  def empty?
+    last < first
+  end
+
   def covers?(other)
     other.first.between?(first, last)
   end
