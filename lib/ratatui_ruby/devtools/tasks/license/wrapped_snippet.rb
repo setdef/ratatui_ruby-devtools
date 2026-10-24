@@ -15,7 +15,7 @@ class WrappedSnippet < Data.define(:snippet, :opening, :closing) # :nodoc:
   end
 
   def covers?(other)
-    other.first.between?(snippet.first, snippet.last)
+    snippet.covers?(other)
   end
 
   def blame_range
