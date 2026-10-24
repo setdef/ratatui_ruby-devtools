@@ -44,7 +44,7 @@ class RdocSnippetSyntax # :nodoc:
     # REUSE-IgnoreStart
     [
       "#{prefix}#--\n",
-      "#{prefix}# SPDX-SnippetBegin\n",
+      "#{prefix}# #{Snippet::BEGIN_TAG}\n",
       *copyrights.map { |copyright| "#{prefix}# #{Snippet::COPYRIGHT_TAG}: #{copyright}\n" },
       "#{prefix}# SPDX-License-Identifier: #{LICENSE}\n",
       "#{prefix}#++\n",
@@ -57,7 +57,7 @@ class RdocSnippetSyntax # :nodoc:
     # REUSE-IgnoreStart
     [
       "#{prefix}#--\n",
-      "#{prefix}# SPDX-SnippetEnd\n",
+      "#{prefix}# #{Snippet::END_TAG}\n",
       "#{prefix}#++\n",
     ]
     # REUSE-IgnoreEnd
@@ -72,11 +72,11 @@ class RdocSnippetSyntax # :nodoc:
   # since RDoc ends an example there.
   private def wrapped_in(lines)
     lines.each_index.filter_map do |index|
-      next unless lines[index].match?(/^\s*# SPDX-SnippetBegin\s*$/)
+      next unless lines[index].match?(/^\s*# #{Regexp.escape(Snippet::BEGIN_TAG)}\s*$/)
 
       prefix = lines[index][/\A\s*/]
       opened = (index + 1).upto(lines.length - 1).find { |line| lines[line].match?(/^#{Regexp.escape(prefix)}#\+\+\s*$/) }
-      ended = opened && (opened + 1).upto(lines.length - 1).find { |line| lines[line].match?(/^\s*# SPDX-SnippetEnd\s*$/) }
+      ended = opened && (opened + 1).upto(lines.length - 1).find { |line| lines[line].match?(/^\s*# #{Regexp.escape(Snippet::END_TAG)}\s*$/) }
       next unless ended
 
       code_end = ended - 2

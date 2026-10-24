@@ -36,7 +36,7 @@ class MarkdownSnippetSyntax # :nodoc:
   def opening(_snippet, copyrights)
     # REUSE-IgnoreStart
     [
-      "<!-- SPDX-SnippetBegin -->\n",
+      "<!-- #{Snippet::BEGIN_TAG} -->\n",
       "<!--\n",
       *copyrights.map { |copyright| "  #{Snippet::COPYRIGHT_TAG}: #{copyright}\n" },
       "  SPDX-License-Identifier: #{LICENSE}\n",
@@ -47,7 +47,7 @@ class MarkdownSnippetSyntax # :nodoc:
 
   def closing(_snippet)
     # REUSE-IgnoreStart
-    ["<!-- SPDX-SnippetEnd -->\n"]
+    ["<!-- #{Snippet::END_TAG} -->\n"]
     # REUSE-IgnoreEnd
   end
 
@@ -69,8 +69,8 @@ class MarkdownSnippetSyntax # :nodoc:
     snippets = []
     index = start
     while index < stop
-      if lines[index].include?("SPDX-SnippetBegin")
-        finish = index.upto(lines.length - 1).find { |later| lines[later].include?("SPDX-SnippetEnd") }
+      if lines[index].include?(Snippet::BEGIN_TAG)
+        finish = index.upto(lines.length - 1).find { |later| lines[later].include?(Snippet::END_TAG) }
         return snippets unless finish
 
         snippets.concat(wrapped_at(lines, document, index, finish))

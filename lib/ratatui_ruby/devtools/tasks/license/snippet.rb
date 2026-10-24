@@ -9,9 +9,12 @@
 # counting from 0, behind the given comment prefix. Its year comes from the
 # code lines alone, which can sit inside markers the wrapper goes around.
 class Snippet < Data.define(:first, :last, :prefix, :code) # :nodoc:
+  # REUSE-IgnoreStart
+  BEGIN_TAG = "SPDX-SnippetBegin"
+  END_TAG = "SPDX-SnippetEnd"
+
   # REUSE 3.3 requires copyright notices inside a snippet to use the snippet
   # tag. Earlier wrappers used the file tag.
-  # REUSE-IgnoreStart
   COPYRIGHT_TAG = "SPDX-SnippetCopyrightText"
   FILE_COPYRIGHT_TAG = "SPDX-FileCopyrightText"
   # REUSE-IgnoreEnd
