@@ -88,7 +88,7 @@ class MarkdownSnippetSyntax # :nodoc:
   private def wrapped_at(lines, document, first, closing)
     opening = SnippetOpening.in(lines, first, opening_end(document, first))
     snippet = Snippet.around(opening.last + 1, closing.first - 1)
-    snippet.empty? ? [] : [WrappedSnippet.new(snippet:, opening:, closing:)]
+    snippet.empty? ? [] : [WrappedSnippet.found(snippet:, opening:, closing:, license: LICENSE)]
   end
 
   private def sync_region(lines, document, start)

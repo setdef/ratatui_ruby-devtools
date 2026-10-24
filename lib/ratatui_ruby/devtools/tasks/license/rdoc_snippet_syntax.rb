@@ -27,16 +27,12 @@ class RdocSnippetSyntax # :nodoc:
     LICENSE
   end
 
-  # RDoc finds the examples. A wrapper that starts at one marks its snippet,
-  # whatever RDoc makes of the rest of the code inside it. Wrappers once went
-  # around every indented comment, list items' text included, so one that
-  # starts at prose comes off.
+  # RDoc finds the examples, and the ones no wrapper covers are bare.
   def snippets_in(lines)
     examples = examples(lines)
-    code, prose = wrapped_in(lines).partition { |wrapped| examples.any? { |example| example.first == wrapped.first } }
-    unwrappings = prose.map { |wrapped| wrapped.unwrapping(examples.select { |example| wrapped.covers?(example) }) }
-    bare = examples.reject { |example| (code + prose).any? { |wrapped| wrapped.covers?(example) } }
-    (code + unwrappings + bare).sort_by(&:first)
+    wrappers = wrapped_in(lines)
+    bare = examples.reject { |example| wrappers.any? { |wrapper| wrapper.covers?(example) } }
+    (wrappers.map { |wrapper| as_read(wrapper, examples) } + bare).sort_by(&:first)
   end
 
   def opening(snippet, copyrights)
@@ -81,8 +77,23 @@ class RdocSnippetSyntax # :nodoc:
       code_end -= 1 while code_end > opened && lines[code_end].match?(/^\s*#\s*$/)
       next unless code_end > opened
 
-      snippet = Snippet.around(opened + 1, code_end, prefix:)
-      WrappedSnippet.new(snippet:, opening: SnippetOpening.in(lines, index - 1, opened), closing: (ended - 1)..(ended + 1))
+      WrappedSnippet.found(
+        snippet: Snippet.around(opened + 1, code_end, prefix:),
+        opening: SnippetOpening.in(lines, index - 1, opened),
+        closing: (ended - 1)..(ended + 1),
+        license: LICENSE
+      )
+    end
+  end
+
+  # The wrapper as RDoc reads it. Wrappers once went around every indented
+  # comment, list items' text included, so one that doesn't start at an
+  # example wraps prose.
+  private def as_read(wrapper, examples)
+    if examples.any? { |example| example.first == wrapper.first }
+      wrapper
+    else
+      wrapper.around_prose(examples.select { |example| wrapper.covers?(example) })
     end
   end
 end

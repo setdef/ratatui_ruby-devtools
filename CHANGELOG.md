@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Snippet tasks relicensed quoted code**: `rake license:snippets:all` rewrapped a Markdown snippet under any license but MIT-0 as yours, and relicensed an RDoc one MIT-0, though a license like MIT requires keeping the quoted authors' notices. Such snippets now keep their notices and license.
 - **Incomplete Markdown snippets lost their notices**: `rake license:snippets:md` rewrapped a Markdown snippet missing its license or copyright tag from git blame, dropping notices git can't see, such as code a contributor brought from elsewhere. It now completes the snippet's tags in place, as it already did for RDoc examples.
 - **Stray comments after renewing Markdown snippets**: Renewing a Markdown snippet whose tags share one comment with `SPDX-SnippetBegin` left a stray `<!--` above the new wrapper. A snippet with a comment for each tag was rewrapped, leaving its old copyright comment behind. Both now renew in place.
 

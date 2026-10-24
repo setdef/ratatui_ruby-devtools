@@ -24,6 +24,11 @@ class SnippetOpening < Data.define(:first, :last, :header) # :nodoc:
     new(first:, last:, header: SpdxHeader.new(copyrights:, license:))
   end
 
+  # Tags under a license other than +license+ quote someone else's code.
+  def quotes?(license)
+    !header.license.nil? && header.license != license
+  end
+
   def span
     first..last
   end

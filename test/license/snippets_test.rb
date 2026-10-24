@@ -187,6 +187,58 @@ class SnippetsTest < DevtoolsTest
     end
   end
 
+  # A snippet under another license quotes someone else's code, and its
+  # license requires keeping their notices. Only the REUSE 3.3 tag changes.
+  def test_leaves_quoted_code_with_its_notices
+    quoted = "#{FENCE}rust\nfn render() {}\n#{FENCE}\n"
+    {
+      "a comment of tags" => [
+        "<!-- SPDX-SnippetBegin -->\n<!--\n  SPDX-FileCopyrightText: 2023-2025 The Ratatui Developers\n" \
+          "  SPDX-License-Identifier: MIT\n-->\n#{quoted}<!-- SPDX-SnippetEnd -->\n",
+        "<!-- SPDX-SnippetBegin -->\n<!--\n  SPDX-SnippetCopyrightText: 2023-2025 The Ratatui Developers\n" \
+          "  SPDX-License-Identifier: MIT\n-->\n#{quoted}<!-- SPDX-SnippetEnd -->\n",
+      ],
+      "a comment for each tag" => [
+        "<!-- SPDX-SnippetBegin -->\n<!-- SPDX-License-Identifier: MIT -->\n" \
+          "<!-- SPDX-FileCopyrightText: 2019 Timon -->\n#{quoted}<!-- SPDX-SnippetEnd -->\n",
+        "<!-- SPDX-SnippetBegin -->\n<!-- SPDX-License-Identifier: MIT -->\n" \
+          "<!-- SPDX-SnippetCopyrightText: 2019 Timon -->\n#{quoted}<!-- SPDX-SnippetEnd -->\n",
+      ],
+      "tags inside the begin comment" => [
+        "<!--\nSPDX-SnippetBegin\nSPDX-FileCopyrightText: 2016-2022 Florian Dehau\n" \
+          "SPDX-License-Identifier: MIT\n-->\n#{quoted}<!--\nSPDX-SnippetEnd\n-->\n",
+        "<!--\nSPDX-SnippetBegin\nSPDX-SnippetCopyrightText: 2016-2022 Florian Dehau\n" \
+          "SPDX-License-Identifier: MIT\n-->\n#{quoted}<!--\nSPDX-SnippetEnd\n-->\n",
+      ],
+    }.each do |layout, (text, expected)|
+      FixtureRepository.open do |repository|
+        repository.write("doc/quote.md", "# Quote\n\n#{text}")
+        repository.commit(date: "2024-06-01")
+        annotate_markdown
+
+        assert_equal "# Quote\n\n#{expected}", repository.read("doc/quote.md"), layout
+      end
+    end
+  end
+
+  # Quoted code keeps its notices whether RDoc reads it as code or as prose.
+  def test_leaves_an_rdoc_example_quoted_under_another_license
+    {
+      "code" => "#   render(area)\n",
+      "prose" => "# * A list item\n#   that RDoc reads as prose.\n",
+    }.each do |reads_as, quoted|
+      text = "# Renders.\n#\n#--\n# SPDX-SnippetBegin\n# SPDX-SnippetCopyrightText: 2023-2025 The Ratatui Developers\n" \
+        "# SPDX-License-Identifier: MIT\n#++\n#{quoted}#--\n# SPDX-SnippetEnd\n#++\nclass Thing; end\n"
+      FixtureRepository.open do |repository|
+        repository.write("lib/thing.rb", text)
+        repository.commit(date: "2024-06-01")
+
+        assert_empty annotate_rdoc, reads_as
+        assert_equal text, repository.read("lib/thing.rb"), reads_as
+      end
+    end
+  end
+
   # A wrapper around nothing has no code to blame, which would credit whoever
   # ran the task.
   def test_leaves_a_markdown_wrapper_around_nothing_alone
