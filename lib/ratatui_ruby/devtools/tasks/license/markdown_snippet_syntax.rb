@@ -52,13 +52,10 @@ class MarkdownSnippetSyntax # :nodoc:
   # The last line of the opening wrapper at +first+. A SnippetBegin comment
   # that closes on its own line is followed by the comment holding the SPDX
   # tags, which goes with it.
-  private def opening_end(lines, first)
-    start = tags_follow?(lines, first) ? first + 1 : first
-    start.upto(lines.length - 1).find { |index| lines[index].include?("-->") } || (lines.length - 1)
-  end
-
-  private def tags_follow?(lines, first)
-    lines[first].include?("-->") && lines[first + 1]&.include?("<!--")
+  private def opening_end(document, first)
+    comment = document.comment_at(first)
+    comment = document.comment_at(first + 1) if comment.one_line? && document.comment_opens?(first + 1)
+    comment.last
   end
 
   # The snippets from +start+ up to +stop+. A wrapper with no end leaves the
@@ -91,7 +88,7 @@ class MarkdownSnippetSyntax # :nodoc:
   # +finish+. One that doesn't license its code MIT-0 comes off, so the code
   # it held can be wrapped again.
   private def wrapped_at(lines, document, first, finish)
-    opening = SnippetOpening.in(lines, first, opening_end(lines, first))
+    opening = SnippetOpening.in(lines, first, opening_end(document, first))
     wrapped = WrappedSnippet.new(snippet: Snippet.around(opening.last + 1, finish - 1), opening:, closing: finish..finish)
     if !licensed?(lines, first)
       [wrapped.unwrapping(snippets_between(lines, document, opening.last + 1, finish))]
