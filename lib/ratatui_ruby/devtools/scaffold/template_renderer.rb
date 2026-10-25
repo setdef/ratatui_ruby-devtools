@@ -190,7 +190,6 @@ class TemplateRenderer
     prefix = "  " * indent
     first, *rest = parts
     inner = generate_nested_module(rest, content, indent + 1, false)
-    inner_prefix = "  " * (indent + 1)
 
     if rest.empty?
       # Innermost module - content is a doc comment that goes BEFORE the module
