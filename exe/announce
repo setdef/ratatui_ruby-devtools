@@ -1089,34 +1089,32 @@ class AnnounceTUI
   end
 end
 
-if __FILE__ == $PROGRAM_NAME
-  # Parse CLI options
-  OptionParser.new do |opts|
-    opts.banner = "Usage: bin/announce_tui [OPTIONS] [VERSION]"
+# Parse CLI options
+OptionParser.new do |opts|
+  opts.banner = "Usage: bin/announce_tui [OPTIONS] [VERSION]"
 
-    opts.on("-w", "--wiki-dir PATH", "Path to wiki repo") do |path|
-      CLIFlags.wiki_dir = PathFlag.new(File.expand_path(path))
-    end
+  opts.on("-w", "--wiki-dir PATH", "Path to wiki repo") do |path|
+    CLIFlags.wiki_dir = PathFlag.new(File.expand_path(path))
+  end
 
-    opts.on("-n", "--builds N", Integer, "Number of builds to show") do |n|
-      CLIFlags.builds = IntFlag.new(n)
-    end
+  opts.on("-n", "--builds N", Integer, "Number of builds to show") do |n|
+    CLIFlags.builds = IntFlag.new(n)
+  end
 
-    opts.on("-d", "--dry-run", "Stub dangerous actions (emate, git commit/push)") do
-      CLIFlags.dry_run = BoolFlag.new(true)
-    end
+  opts.on("-d", "--dry-run", "Stub dangerous actions (emate, git commit/push)") do
+    CLIFlags.dry_run = BoolFlag.new(true)
+  end
 
-    opts.on("-h", "--help", "Show this help") do
-      puts opts
-      exit
-    end
-  end.parse!
+  opts.on("-h", "--help", "Show this help") do
+    puts opts
+    exit
+  end
+end.parse!
 
-  # Set defaults and determine version
-  # Gems run this from the installed devtools, so look beside the project
-  # it runs in, not beside this script.
-  CLIFlags.wiki_dir ||= PathFlag.new(File.expand_path(File.join("..", "ratatui_ruby-wiki")))
-  CLIFlags.version = ARGV[0] # nil if not provided, will use RatatuiRuby::VERSION via GitRepo
+# Set defaults and determine version
+# Gems run this from the installed devtools, so look beside the project
+# it runs in, not beside this script.
+CLIFlags.wiki_dir ||= PathFlag.new(File.expand_path(File.join("..", "ratatui_ruby-wiki")))
+CLIFlags.version = ARGV[0] # nil if not provided, will use RatatuiRuby::VERSION via GitRepo
 
-  AnnounceTUI.new.run
-end
+AnnounceTUI.new.run
