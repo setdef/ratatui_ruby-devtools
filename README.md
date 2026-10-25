@@ -150,7 +150,19 @@ bin/agent_rake test      # Run specific task
 
 ### `bin/hbs`
 
-Handlebars templating utility.
+Head Build Status. A release should wait for CI, but watching GitHub Actions by hand is tedious. `hbs` watches the builds for your `HEAD` commit until they finish, then announces the result through macOS text-to-speech. It exits 0 only when every build passed, so you can chain a release on it:
+
+<!-- SPDX-SnippetBegin -->
+<!--
+  SPDX-SnippetCopyrightText: 2026 Kerrick Long <me@kerricklong.com>
+  SPDX-License-Identifier: MIT-0
+-->
+```bash
+bin/hbs && bundle exec rake release
+```
+<!-- SPDX-SnippetEnd -->
+
+It runs the GitHub CLI, `gh`. Run `bin/hbs --help` for its options.
 
 
 ## Templates
