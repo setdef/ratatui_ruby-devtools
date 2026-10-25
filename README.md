@@ -148,10 +148,6 @@ bin/agent_rake test      # Run specific task
 ```
 <!-- SPDX-SnippetEnd -->
 
-### `bin/consolidate_md`
-
-Merge multiple markdown files into one, adjusting heading levels.
-
 ### `bin/hbs`
 
 Handlebars templating utility.

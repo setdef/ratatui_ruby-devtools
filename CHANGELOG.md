@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **`consolidate_md`**: It merged one batch of notes in January, and nothing in the ecosystem has run it since. It also ran only on macOS, and `bundle exec consolidate_md` crashed. If you still need it, copy `exe/consolidate_md` from devtools 0.4.1 into your gem.
+
 ## [0.4.1] - 2026-10-24
 
 ### Added
