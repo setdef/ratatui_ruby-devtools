@@ -7,6 +7,6 @@
 
 class UnknownFile < Data.define(:path) # :nodoc:
   def annotate
-    ["Skipping #{path} (unknown extension: .#{File.extname(path).delete_prefix('.')})"]
+    ["Skipping #{path} (unknown extension: #{File.extname(path)})"]
   end
 end
