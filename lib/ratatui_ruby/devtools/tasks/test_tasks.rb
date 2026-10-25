@@ -8,11 +8,8 @@
 require "rake/tasklib"
 require "minitest/test_task"
 
-# Minitest task for pure Ruby gems.
-#
-# Consumer gems need test running. This provides a simple Minitest::TestTask
-# that discovers tests in the standard locations. Gems with Rust extensions
-# should define their own test task that includes cargo:test.
+# Rust tests run with lint, through cargo:test, so this task runs only the
+# Ruby tests, for every gem.
 class TestTasks < Rake::TaskLib # :nodoc:
   def initialize
     super
