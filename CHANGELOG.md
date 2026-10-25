@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`rake reuse:fix` skipped files without an extension**: It printed "unknown extension" for a `Rakefile`, `Gemfile`, `bin/` script, or `.git-blame-ignore-revs` and left it bare, so `rake reuse` kept failing. Such files now take the license the license tasks choose for code.
+
 ### Removed
 
 ## [0.4.1] - 2026-10-24

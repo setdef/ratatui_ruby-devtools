@@ -20,6 +20,8 @@ class UnlicensedFiles # :nodoc:
   CODE_EXTENSIONS = %w[rb rs rake gemspec rbs toml yml yaml json lock].freeze
   DOC_EXTENSIONS = %w[md txt].freeze
   DOC_LICENSE = "CC-BY-SA-4.0"
+  # A Rakefile, a Gemfile, or a script in bin/ has no extension, and is code.
+  NO_EXTENSION = ""
 
   def initialize(tool, repository, overrides, licensing)
     @tool = tool
@@ -54,7 +56,7 @@ class UnlicensedFiles # :nodoc:
 
   private def license_for(path)
     case File.extname(path).delete_prefix(".")
-    when *CODE_EXTENSIONS then @overrides.fetch("REUSE_CODE_LICENSE") { @licensing.license_for(path) }
+    when NO_EXTENSION, *CODE_EXTENSIONS then @overrides.fetch("REUSE_CODE_LICENSE") { @licensing.license_for(path) }
     when *DOC_EXTENSIONS then @overrides.fetch("REUSE_DOC_LICENSE", DOC_LICENSE)
     end
   end

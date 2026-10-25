@@ -56,18 +56,24 @@ class ReuseTest < DevtoolsTest
   end
 
   def test_asks_the_tool_for_other_files_with_the_license_tasks_licenses
-    tool = RecordingTool.new(%w[ext/fixture/Cargo.toml .github/ci.yml doc/notes.txt Rakefile])
-    in_gem("ext/fixture/Cargo.toml" => "", ".github/ci.yml" => "", "doc/notes.txt" => "", "Rakefile" => "") do
+    files = %w[ext/fixture/Cargo.toml .github/ci.yml doc/notes.txt Rakefile bin/setup doc/logo.png]
+    tool = RecordingTool.new(files)
+    in_gem(
+      "ext/fixture/Cargo.toml" => "", ".github/ci.yml" => "", "doc/notes.txt" => "",
+      "Rakefile" => "", "bin/setup" => "", "doc/logo.png" => ""
+    ) do
       messages = UnlicensedFiles.new(tool, Repository.new, {}, licensing).license
 
       assert_equal [
         ["ext/fixture/Cargo.toml", "LGPL-3.0-or-later", KERRICK],
         [".github/ci.yml", "AGPL-3.0-or-later", KERRICK],
         ["doc/notes.txt", "CC-BY-SA-4.0", KERRICK],
+        ["Rakefile", "AGPL-3.0-or-later", KERRICK],
+        ["bin/setup", "AGPL-3.0-or-later", KERRICK],
       ], tool.annotated
       assert_equal "  Annotating ext/fixture/Cargo.toml with LGPL-3.0-or-later", messages.first
       assert_equal "  Successfully changed header of ext/fixture/Cargo.toml", messages[1]
-      assert_equal "  Skipping Rakefile (unknown extension: .)", messages.last
+      assert_equal "  Skipping doc/logo.png (unknown extension: .png)", messages.last
     end
   end
 

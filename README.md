@@ -232,7 +232,7 @@ Each header names the commit authors whose lines remain in the file, with the la
 ```
 <!-- SPDX-SnippetEnd -->
 
-`rake reuse:fix` gives Ruby, RBS, Rust, and Markdown files the same headers the license tasks write. Environment variables set what it writes for other files:
+`rake reuse:fix` gives Ruby, RBS, Rust, and Markdown files the same headers the license tasks write. Files without an extension, such as a `Rakefile`, count as code. Environment variables set what it writes for other files:
 
 | Variable | Default |
 |----------|---------|
