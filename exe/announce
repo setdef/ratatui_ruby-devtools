@@ -1091,8 +1091,6 @@ end
 
 if __FILE__ == $PROGRAM_NAME
   # Parse CLI options
-  script_dir = File.dirname(File.expand_path(__FILE__))
-
   OptionParser.new do |opts|
     opts.banner = "Usage: bin/announce_tui [OPTIONS] [VERSION]"
 
@@ -1115,7 +1113,9 @@ if __FILE__ == $PROGRAM_NAME
   end.parse!
 
   # Set defaults and determine version
-  CLIFlags.wiki_dir ||= PathFlag.new(File.expand_path(File.join(script_dir, "..", "..", "ratatui_ruby-wiki")))
+  # Gems run this from the installed devtools, so look beside the project
+  # it runs in, not beside this script.
+  CLIFlags.wiki_dir ||= PathFlag.new(File.expand_path(File.join("..", "ratatui_ruby-wiki")))
   CLIFlags.version = ARGV[0] # nil if not provided, will use RatatuiRuby::VERSION via GitRepo
 
   AnnounceTUI.new.run
