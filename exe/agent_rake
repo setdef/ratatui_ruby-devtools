@@ -41,7 +41,9 @@ require "shellwords"
 
 # Persist the log file so it can be inspected manually if summarization fails.
 # We do NOT use a Tempfile because we want the log to survive script exit.
-LOG_FILE = File.expand_path(File.join(__dir__, "..", "tmp", "agent_rake.log"))
+# Gems run this from the installed devtools, so the log goes in the
+# project rake runs in, not beside this script.
+LOG_FILE = File.expand_path(File.join("tmp", "agent_rake.log"))
 FileUtils.mkdir_p(File.dirname(LOG_FILE))
 
 cmd = "bundle exec rake #{ARGV.shelljoin}"
