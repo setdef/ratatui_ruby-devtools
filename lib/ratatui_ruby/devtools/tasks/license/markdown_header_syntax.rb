@@ -10,6 +10,7 @@ require_relative "copyright"
 require_relative "existing_header"
 require_relative "markdown_document"
 require_relative "missing_header"
+require_relative "snippet"
 require_relative "spdx_header"
 
 class MarkdownHeaderSyntax # :nodoc:
@@ -42,15 +43,14 @@ class MarkdownHeaderSyntax # :nodoc:
   end
 
   def header_in(lines)
-    closing = comment_end(lines)
-    return MissingHeader.new unless closing
+    comment = header_comment(lines)
+    return MissingHeader.new unless comment
 
-    comment = lines[..closing]
-    copyrights = comment.grep(COPYRIGHT) { Copyright.parse($1, $2) }
-    license = comment.grep(LICENSE_LINE) { $1.strip }.last
-    return MissingHeader.new unless copyrights.any? || license
+    body = comment.text.partition("-->").first.lines
+    copyrights = body.grep(COPYRIGHT) { Copyright.parse($1, $2) }
+    license = body.grep(LICENSE_LINE) { $1.strip }.last
 
-    ExistingHeader.new(header: SpdxHeader.new(copyrights:, license:), end_line: closing)
+    ExistingHeader.new(header: SpdxHeader.new(copyrights:, license:), end_line: comment.last)
   end
 
   def added(header, lines)
@@ -58,7 +58,29 @@ class MarkdownHeaderSyntax # :nodoc:
   end
 
   def replaced(header, lines, end_line)
-    "#{block(header)}#{lines.drop(end_line + 1).join}"
+    first = header_comment(lines).first
+    "#{lines.take(first).join}#{block(header)}#{lines.drop(end_line + 1).join}"
+  end
+
+  private def header_comment(lines)
+    document = MarkdownDocument.new(lines)
+    index = 0
+    while index < lines.length
+      line = lines[index]
+      if line.strip.empty?
+        index += 1
+        next
+      end
+      return unless line.match?(/\A {0,3}<!--/)
+
+      comment = document.comment_at(index)
+      body, closing, trailing = comment.text.partition("-->")
+      return if closing.empty? || !trailing.strip.empty? || body.include?(Snippet::BEGIN_TAG)
+      return comment if body.match?(COPYRIGHT) || body.match?(LICENSE_LINE)
+
+      index = comment.last + 1
+    end
+    nil
   end
 
   private def block(header)
@@ -78,7 +100,7 @@ class MarkdownHeaderSyntax # :nodoc:
   end
 
   private def header_length(lines)
-    closing = comment_end(lines)
+    closing = header_comment(lines)&.last || comment_end(lines)
     closing ? closing + 1 : 0
   end
 

@@ -35,6 +35,48 @@ class MarkdownHeadersTest < DevtoolsTest
     end
   end
 
+  def test_renews_the_header_after_leading_comments_in_place
+    prefix = <<~MARKDOWN
+      <!-- Editorial note. -->
+
+      <!--
+        Another leading comment.
+      -->
+    MARKDOWN
+    FixtureRepository.open do |repository|
+      repository.write("guide.md", "#{prefix}#{header('2022')}# Guide\n")
+      repository.commit(date: "2022-06-01")
+      repository.write("guide.md", "#{prefix}#{header('2022')}# Guide\n\nRevised prose.\n")
+      repository.commit(date: "2024-06-01")
+
+      assert_equal ["  Updated Kerrick's copyright year: 2022 -> 2024", "Updated: guide.md"], annotate
+      assert_equal "#{prefix}#{header('2024')}# Guide\n\nRevised prose.\n", repository.read("guide.md")
+      assert_empty annotate
+    end
+  end
+
+  def test_a_leading_snippet_license_is_not_a_document_header
+    contents = <<~MARKDOWN
+      <!-- SPDX-SnippetBegin -->
+      <!--
+        SPDX-SnippetCopyrightText: 2024 #{KERRICK}
+        SPDX-License-Identifier: MIT-0
+      -->
+      #{FENCE}ruby
+      puts 1
+      #{FENCE}
+      <!-- SPDX-SnippetEnd -->
+      # Guide
+    MARKDOWN
+    FixtureRepository.open do |repository|
+      repository.write("guide.md", contents)
+      repository.commit(date: "2024-06-01")
+
+      assert_equal ["Added header: guide.md"], annotate
+      assert_equal "#{header('2024')}#{contents}", repository.read("guide.md")
+    end
+  end
+
   def test_a_code_block_edit_doesnt_renew_the_year
     FixtureRepository.open do |repository|
       repository.write("guide.md", "#{header('2022')}# Guide\n\n#{FENCE}ruby\nputs 1\n#{FENCE}\n")
